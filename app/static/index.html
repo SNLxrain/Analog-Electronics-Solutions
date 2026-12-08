@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模拟电子技术解题诊断与变式练习系统 · 北邮大创项目</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div>
+      <div class="brand-title">基于大模型的《模拟电子技术》解题诊断与变式练习系统</div>
+      <div class="brand-sub">北京邮电大学人工智能学院 · 大学生创新创业训练计划 ｜ SymPy 符号真值引擎 + 大模型双通道防幻觉诊断</div>
+    </div>
+    <div class="topbar-right">
+      <span id="healthStats" style="font-size:12px;opacity:0.9;">题库加载中...</span>
+      <button class="mode-pill" id="btnOpenLLMModal" title="点击配置 DeepSeek / Qwen API">
+        ⚙ <span id="activeModeLabel">双通道模式加载中</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 功能标签页 -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="practice">1. 分步练习与智能诊断台</button>
+    <button class="nav-tab" data-tab="knowledge">2. 考点知识图谱与掌握度画像 (64节点)</button>
+    <button class="nav-tab" data-tab="wrongbook">3. 错题本与学习统计看板</button>
+    <button class="nav-tab" data-tab="evaluation">4. 错因数据集评测基准看板</button>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== Tab 1: 分步练习与智能诊断台 ==================== -->
+    <section id="tab-practice" class="tab-pane active">
+      <div class="workspace-grid">
+        <!-- 左侧：题库检索与智能推题 -->
+        <aside class="card">
+          <div class="card-header">
+            <span class="card-title">结构化题库 (<span id="qTotalCount">0</span> 题)</span>
+            <button class="btn btn-sm" id="btnResetFilters">重置筛选</button>
+          </div>
+          <div class="filter-group">
+            <select id="filterModule">
+              <option value="">全部章节模块 (MOD01~MOD08)</option>
+            </select>
+            <div class="filter-row">
+              <select id="filterDifficulty">
+                <option value="">全部难度</option>
+                <option value="1">★ 基础入门</option>
+                <option value="2">★★ 核心进阶</option>
+                <option value="3">★★★ 综合难点</option>
+              </select>
+              <select id="filterTemplate">
+                <option value="">全部 16 类电路</option>
+              </select>
+            </div>
+            <input type="text" id="filterKeyword" placeholder="搜索题号(如 Q0061)、共射、差分、运放..." />
+          </div>
+
+          <div id="recBox" style="margin-bottom:10px;display:none;">
+            <div style="font-size:12px;font-weight:700;color:#1a56db;margin-bottom:5px;">智能推荐练习：</div>
+            <div id="recList" style="display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+
+          <div class="q-list" id="questionList"></div>
+        </aside>
+
+        <!-- 右侧：题目详情 + 作答编辑器 + 诊断与变式报告 -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <!-- 题目与电路图卡片 -->
+          <div class="card" id="problemCard">
+            <div class="card-header">
+              <div>
+                <span class="badge badge-blue" id="qIdBadge">Q0001</span>
+                <span class="badge badge-gray" id="qModuleBadge">MOD02</span>
+                <span class="badge badge-amber" id="qDiffBadge">难度 ★★</span>
+                <span id="qTitle" style="font-size:16px;font-weight:700;margin-left:6px;">加载中...</span>
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:#1e40af;background:#eff6ff;padding:5px 10px;border-radius:8px;">
+                <input type="checkbox" id="chkAllowApprox" />
+                <span>启用教师『近似白名单』开关</span>
+              </label>
+            </div>
+
+            <div id="variantBanner" class="variant-banner" style="display:none;"></div>
+
+            <div class="problem-top-grid">
+              <div>
+                <div class="stem-box" id="qStem"></div>
+                <div style="margin-top:10px;font-size:12px;color:#526075;">
+                  <strong>关联考点：</strong><span id="qKps"></span>
+                </div>
+                <div class="params-chips" id="qParams"></div>
+              </div>
+              <div class="schematic-box" id="schematicContainer"></div>
+            </div>
+          </div>
+
+          <!-- 分步作答输入卡片 -->
+          <div class="card">
+            <div class="toolbar-row">
+              <div class="btn-group">
+                <button class="btn btn-sm btn-primary" id="btnModeTable">结构化分步填表</button>
+                <button class="btn btn-sm" id="btnModeText">自由文本 / LaTeX 智能识别</button>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-sm" id="btnFillWrong" style="border-color:#fca5a5;color:#b91c1c;" title="自动填入本题典型错解及延续步骤，适合答辩现场演示">⚡ 填入典型错解演示</button>
+                <button class="btn btn-sm" id="btnFillStandard" style="border-color:#6ee7b7;color:#047857;">✓ 填入标准正解</button>
+                <button class="btn btn-sm" id="btnClearSteps">清空</button>
+              </div>
+            </div>
+
+            <div style="font-size:12px;color:#526075;margin-bottom:10px;background:#f8fafc;padding:8px 12px;border-radius:8px;border:1px dashed #cbd5e1;">
+              <strong>输入语法友好支持：</strong>表达式支持并联算符 <code>Rb1 // Rb2</code>、希腊字母 <code>β</code>、LaTeX <code>\frac{a}{b}</code> 及教材别名（<code>U_CC</code>、<code>U_BE</code>）；数值栏支持带单位自动换算（如 <code>6.67 kΩ</code>、<code>30.65 uA</code>、<code>3.07 mA</code>、<code>100 pF</code>）。
+            </div>
+
+            <!-- 模式 1：表格分步作答 -->
+            <div id="tableEditorPane">
+              <table class="steps-table">
+                <thead>
+                  <tr>
+                    <th style="width:58px;">步骤</th>
+                    <th style="width:185px;">待求目标物理量</th>
+                    <th>求解符号表达式（用已知参数或前步物理量表示）</th>
+                    <th style="width:175px;">计算数值（可带单位）</th>
+                    <th style="width:60px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="stepsTbody"></tbody>
+              </table>
+              <button class="btn btn-sm" id="btnAddStepRow">+ 新增一步</button>
+            </div>
+
+            <!-- 模式 2：自由多行文本 / LaTeX 作答 -->
+            <div id="textEditorPane" style="display:none;margin-bottom:12px;">
+              <textarea id="freeTextInput" rows="7" class="mono-input" placeholder="每行写一步『目标量 = 表达式 = 计算结果』，例如：&#10;1. Vbb = Vcc * Rb2 / (Rb1 + Rb2) = 4 V&#10;2. Rb = Rb1 // Rb2 = 6.67 kΩ&#10;3. Ib = (Vbb - VBE) / (Rb + Re) = 0.4304 mA"></textarea>
+              <div style="margin-top:8px;">
+                <button class="btn btn-sm" id="btnParseToTable">解析并回填至分步表格核对</button>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:10px;align-items:center;">
+              <span id="diagStatusHint" style="font-size:12.5px;color:#64748b;"></span>
+              <button class="btn btn-primary" id="btnSubmitDiagnose" style="padding:10px 24px;font-size:14px;">
+                开始双模式符号核验与诊断
+              </button>
+            </div>
+          </div>
+
+          <!-- 诊断报告与变式闭环卡片 -->
+          <div class="card" id="diagnosisReportCard" style="display:none;">
+            <div class="card-header">
+              <span class="card-title">逐步骤诊断报告与针对性变式闭环</span>
+              <span class="badge badge-gray" id="subIdBadge"></span>
+            </div>
+
+            <div id="diagSummaryBanner" class="diag-banner"></div>
+
+            <div style="font-weight:700;margin-bottom:8px;font-size:13.5px;">逐步骤核验明细（模式 A 真值基准 + 模式 B 前置自洽去重）：</div>
+            <div class="verdict-list" id="verdictList"></div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-weight:700;font-size:13.5px;">防幻觉诊断精讲：</span>
+              <span class="badge badge-blue" id="explChannelBadge"></span>
+            </div>
+            <div class="explanation-box" id="explanationBox"></div>
+
+            <!-- 变式再练闭环操作区 -->
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;">
+              <div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;">闭环强化：一键生成经 SymPy 工作区校验的同考点变式题</div>
+              <div style="font-size:12.5px;color:#3b82f6;margin-bottom:10px;">
+                所有变式题均从标准 E12/E24 工程元件序列重采样，自动通过放大区/稳压区物理约束筛查；答对变式题后将自动把原错题标记为“已攻克”！
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-primary" data-varmode="param">生成【同拓扑改参数】变式再练</button>
+                <button class="btn" data-varmode="condition" style="border-color:#93c5fd;color:#1d4ed8;">生成【改负载/偏置条件】强化变式</button>
+                <button class="btn" data-varmode="topology" style="border-color:#93c5fd;color:#1d4ed8;">生成【近邻电路拓扑】对比变式</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 2: 考点知识图谱与掌握度画像 ==================== -->
+    <section id="tab-knowledge" class="tab-pane">
+      <div class="stats-row" id="kgSummaryRow"></div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">《模拟电子技术》8 大核心模块 · 64 节点考点依赖图谱与个人掌握度画像</span>
+          <select id="kgModuleFilter" style="width:260px;">
+            <option value="">查看全部 8 大章节模块</option>
+          </select>
+        </div>
+        <div id="kgContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 3: 错题本与学习统计看板 ==================== -->
+    <section id="tab-wrongbook" class="tab-pane">
+      <div class="stats-row" id="dashStatsRow"></div>
+      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">个人错题本（攻克闭环追踪）</span>
+            <label style="font-size:12.5px;cursor:pointer;">
+              <input type="checkbox" id="chkShowResolved" checked /> 显示已攻克错题
+            </label>
+          </div>
+          <div id="wrongBookList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px;">历史高频错因分布统计</div>
+            <div id="errorDistBox"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px;">最近练习诊断流水</div>
+            <div id="recentSubBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 4: 准确率评测基准看板 ==================== -->
+    <section id="tab-evaluation" class="tab-pane">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">模电错因标注数据集自动化评测基准（立项考核指标对照）</div>
+            <div style="font-size:12.5px;color:#526075;margin-top:2px;">
+              基于 16 类电路模板构造标注测试集（涵盖全对、领域模型/近似/符号错误、计算错误、跳步延续错误及开放域未登录生僻错式压力测试）。
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnRerunEval">↻ 现场重新运行评测集</button>
+        </div>
+        <div class="stats-row" id="evalMetricsRow" style="margin-top:12px;margin-bottom:0;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px;">各错因类别识别准确率明细</div>
+          <div id="evalCategoryTable"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px;">开放域边界案例披露（待教师复核扩充规则库案例）</div>
+          <div id="evalFailureBox" style="font-size:13px;color:#526075;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 大模型 API 配置弹窗 -->
+  <div class="modal-backdrop" id="llmModal">
+    <div class="modal-panel">
+      <div class="card-header">
+        <span class="card-title">大模型 + SymPy 双通道配置</span>
+        <button class="btn btn-sm" id="btnCloseLLMModal">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:#526075;margin-bottom:12px;">
+        未填 API Key 时，系统自动使用内置 <strong>SymPy 符号引擎 + 64 节点知识图谱 RAG 精讲</strong>，所有功能 100% 离线可用。配置 DeepSeek 或通义千问 API Key 后，将在 SymPy 真值硬约束下生成个性化大模型讲解。
+      </div>
+      <div class="btn-group" style="margin-bottom:12px;">
+        <button class="btn btn-sm" data-preset="deepseek">预设：DeepSeek</button>
+        <button class="btn btn-sm" data-preset="qwen">预设：通义千问 Qwen</button>
+        <button class="btn btn-sm" data-preset="ollama">预设：本地 Ollama</button>
+      </div>
+      <div class="form-field">
+        <label>OpenAI 兼容接口 Base URL</label>
+        <input type="text" id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="form-field">
+        <label>模型名称 (Model)</label>
+        <input type="text" id="cfgModel" placeholder="deepseek-chat" />
+      </div>
+      <div class="form-field">
+        <label>API Key（留空则使用离线知识图谱 RAG 模式）</label>
+        <input type="password" id="cfgApiKey" placeholder="sk-..." />
+      </div>
+      <div class="form-field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="cfgEnableLLM" checked />
+          <span>启用大模型双通道生成讲解</span>
+        </label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button class="btn" id="btnClearApiKey">切换为纯离线模式</button>
+        <button class="btn btn-primary" id="btnSaveLLMConfig">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/schematics.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

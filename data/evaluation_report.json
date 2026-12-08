@@ -1,0 +1,155 @@
+{
+  "total_samples": 168,
+  "step_localization_accuracy": 1.0,
+  "error_classification_accuracy": 0.9524,
+  "joint_diagnosis_accuracy": 0.9524,
+  "inherited_dedup_accuracy": 1.0,
+  "target_threshold": 0.8,
+  "meets_proposal_kpi": true,
+  "per_category": {
+    "无错因（全对）": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0
+    },
+    "近似条件误用": {
+      "total": 12,
+      "correct": 12,
+      "accuracy": 1.0
+    },
+    "电路模型建立错误": {
+      "total": 24,
+      "correct": 23,
+      "accuracy": 0.9583
+    },
+    "公式/符号代入错误": {
+      "total": 33,
+      "correct": 28,
+      "accuracy": 0.8485
+    },
+    "计算执行错误": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0
+    },
+    "分析方法选择错误": {
+      "total": 16,
+      "correct": 16,
+      "accuracy": 1.0
+    },
+    "静态工作点与工作区判断错误": {
+      "total": 2,
+      "correct": 2,
+      "accuracy": 1.0
+    },
+    "频率响应与时间常数错误": {
+      "total": 11,
+      "correct": 10,
+      "accuracy": 0.9091
+    },
+    "反馈类型与极性判断错误": {
+      "total": 6,
+      "correct": 5,
+      "accuracy": 0.8333
+    }
+  },
+  "confusion_matrix": {
+    "无错因（全对）": {
+      "无错因（全对）": 32
+    },
+    "近似条件误用": {
+      "近似条件误用": 12
+    },
+    "电路模型建立错误": {
+      "电路模型建立错误": 23,
+      "电路模型/公式选择错误": 1
+    },
+    "公式/符号代入错误": {
+      "公式/符号代入错误": 28,
+      "电路模型/公式选择错误": 5
+    },
+    "计算执行错误": {
+      "计算执行错误": 32
+    },
+    "分析方法选择错误": {
+      "分析方法选择错误": 16
+    },
+    "静态工作点与工作区判断错误": {
+      "静态工作点与工作区判断错误": 2
+    },
+    "频率响应与时间常数错误": {
+      "频率响应与时间常数错误": 10,
+      "电路模型/公式选择错误": 1
+    },
+    "反馈类型与极性判断错误": {
+      "反馈类型与极性判断错误": 5,
+      "电路模型/公式选择错误": 1
+    }
+  },
+  "failure_cases": [
+    {
+      "sample_id": "BENCH-0161",
+      "question_id": "Q0061",
+      "gt_first": 3,
+      "pred_first": 3,
+      "gt_etype": "电路模型建立错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0162",
+      "question_id": "Q0081",
+      "gt_first": 2,
+      "pred_first": 2,
+      "gt_etype": "公式/符号代入错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0163",
+      "question_id": "Q0281",
+      "gt_first": 1,
+      "pred_first": 1,
+      "gt_etype": "公式/符号代入错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0164",
+      "question_id": "Q0161",
+      "gt_first": 5,
+      "pred_first": 5,
+      "gt_etype": "公式/符号代入错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0165",
+      "question_id": "Q0301",
+      "gt_first": 2,
+      "pred_first": 2,
+      "gt_etype": "公式/符号代入错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0166",
+      "question_id": "Q0141",
+      "gt_first": 2,
+      "pred_first": 2,
+      "gt_etype": "公式/符号代入错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0167",
+      "question_id": "Q0181",
+      "gt_first": 2,
+      "pred_first": 2,
+      "gt_etype": "频率响应与时间常数错误",
+      "pred_etype": "电路模型/公式选择错误"
+    },
+    {
+      "sample_id": "BENCH-0168",
+      "question_id": "Q0221",
+      "gt_first": 1,
+      "pred_first": 1,
+      "gt_etype": "反馈类型与极性判断错误",
+      "pred_etype": "电路模型/公式选择错误"
+    }
+  ]
+}

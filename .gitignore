@@ -1,0 +1,26 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Local databases & runtime logs
+data/learning.db
+data/learning.db-journal
+*.log
+
+# Local environment secrets (API keys)
+.env
+data/llm_config.json
+
+# IDE & OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+~$*.docx
